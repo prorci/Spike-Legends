@@ -32,10 +32,11 @@ function crearVentana() {
     backgroundColor: '#0f2233',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     show: false,
+    fullscreen: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { win.show(); });
   // F11: pantalla completa
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') {
