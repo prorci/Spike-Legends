@@ -1,0 +1,46 @@
+{
+  "name": "spike-legends",
+  "productName": "SPIKE LEGENDS",
+  "version": "1.2.0",
+  "description": "Videojuego de voleibol 1 contra 1",
+  "author": "SPIKE LEGENDS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "com.spikelegends.game",
+    "files": [
+      "main.js",
+      "src/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "SPIKE LEGENDS",
+      "artifactName": "SpikeLegends-Instalador-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
