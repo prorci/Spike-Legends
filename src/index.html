@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self' data:; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
 <title>SPIKE LEGENDS</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -17,7 +17,7 @@
   <div class="paso" id="p2" hidden>
   <div id="msg">1 set a 11 puntos</div>
   <div class="fila" style="margin:0;justify-content:center"><label>Puntos <select id="pun"><option>5</option><option>11</option><option>15</option><option>21</option><option>25</option></select></label>
-  <label>Equipos <select id="form"><option value="1">1 contra 1</option><option value="2">2 contra 2</option></select></label>
+  <label>Equipos <select id="form"><option value="1">1 contra 1</option><option value="2">2 contra 2</option><option value="6">6 contra 6</option></select></label>
   <label>Sets <select id="set"><option>1</option><option>3</option><option>5</option></select></label></div>
   <label>Nivel <select id="niv"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
   <button id="uno">Jugar contra la máquina</button>
@@ -40,7 +40,7 @@
 </div>
 <h3>Personaje</h3><div id="per"></div>
 <h3>Teclas</h3><div id="tec"></div>
-<p>Mando: stick o cruceta para moverte, A saltar, RB recibir, rematar y bloquear, B colocar, LB plancha, Start pausa.</p>
+<p id="padn"></p>
 <div class="fila"><button id="seg">Continuar</button><button id="sal">Salir al menú</button></div>
 </div></div>
 <script src="game.js"></script>

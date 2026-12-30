@@ -5,8 +5,8 @@ const keys=[{},{}],mando=[{},{}],antesPad=[[],[]];
 let bot={n:'4',c:'#222831'},fest={s:0,t:0};
 const asp=i=>i&&cpu?bot:conf.j[i];
 const une=(...o)=>Object.fromEntries(['l','r','j','s','p','c'].map(n=>[n,o.some(x=>x[n])]));
-let dorsal=['10','4','23','31'],rally=0,dobles=false,turno=[1,1],antes2=-1,sac=null,toco=null,pausa=false,esperando=null;
-const conf={form:1,vol:.8,fx:1,mus:.6,pub:.7,sin:false,pts:11,sets:1,j:[{n:'10',c:'#e5484d'},{n:'7',c:'#2f6fd6'}],
+let seis=false,ctrl=[],dorsal=['10','4','23','31','8','12','5','17','2','14','6','9'],rally=0,dobles=false,turno=[-1,-1],antes2=-1,sac=null,toco=null,pausa=false,esperando=null;
+const conf={pad:{j:0,s:5,c:1,p:4},form:1,vol:.8,fx:1,mus:.6,pub:.7,sin:false,pts:11,sets:1,j:[{n:'10',c:'#e5484d'},{n:'7',c:'#2f6fd6'}],
   t:[{l:'KeyA',r:'KeyD',j:'KeyW',s:'KeyS',p:'ControlLeft',c:'KeyE'},{l:'ArrowLeft',r:'ArrowRight',j:'ArrowUp',s:'ArrowDown',p:'ControlRight',c:'ShiftRight'}]};
 try{Object.assign(conf,JSON.parse(localStorage.getItem('voley')||'{}'))}catch(e){}
 conf.t.forEach((t,i)=>{if(!t.c)t.c=['KeyE','ShiftRight'][i]});
@@ -134,18 +134,42 @@ ajusta();
 if(window.ResizeObserver)new ResizeObserver(ajusta).observe(g.canvas);
 function poli(c,...p){g.fillStyle=c;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.fill()}
 function saque(s){
-  if(s!==antes2){turno[s]^=1;antes2=s}
-  P=(dobles?[200,600,320,480]:[200,600]).map((x,n)=>Object.assign(jugador(x),{e:n%2}));
-  sac=P[s+(dobles?2*turno[s]:0)];sac.x=s?765:35;toco=null;rally=0;
-  if(dobles){const c=P.find(p=>p.e===s&&p!==sac);c.x=s?480:320}
+  const n=seis?6:dobles?2:1;
+  if(s!==antes2){turno[s]=(turno[s]+1)%n;antes2=s}
+  if(seis){
+    P=Array.from({length:12},(_,k)=>{
+      const e=k%2,h=CASAS[k>>1],x=e?h[0]:800-h[0];
+      return Object.assign(jugador(x),{e,casa:h[0],fondo:h[1],blq:k>>1===1});
+    });
+  }else P=(dobles?[200,600,320,480]:[200,600]).map((x,k)=>Object.assign(jugador(x),{e:k%2}));
+  sac=P[s+2*turno[s]];sac.x=s?765:35;toco=null;rally=0;
+  if(dobles&&!seis){const c=P.find(p=>p.e===s&&p!==sac);c.x=s?480:320}
   B={x:s?715:85,y:215,vx:0,vy:0,quieto:true,giro:0};
-  toques=0;lado=s;ult=s;saq=-1;fuerte=false;muerto=false;gran=false;plan=Math.random()<.65?3:2;espera=40;rastro=[];nuevoErr();
+  toques=0;lado=s;ult=s;saq=-1;fuerte=false;muerto=false;gran=false;plan=Math.random()<.65?3:2;espera=40;rastro=[];nuevoErr();elige();
+}
+// posiciones del 6 contra 6 (lado derecho): [x, fila del fondo]
+const CASAS=[[640,0],[440,0],[545,0],[700,1],[475,1],[590,1]];
+function caida(){
+  let x=B.x,y=B.y,vx=B.vx,vy=B.vy;
+  if(!B.quieto)for(let n=0;n<200&&!(y>300&&vy>0);n++){vy+=G;x+=vx;y+=vy}
+  return x;
+}
+// en 6 contra 6 controlas al que va a jugar el balón; si está en el otro campo, al bloqueador
+function elige(){
+  if(!seis){ctrl=[P[0],P[1]];return}
+  const x=caida();
+  for(let e=0;e<2;e++){
+    const eq=P.filter(p=>p.e===e);
+    if(B.quieto)ctrl[e]=sac.e===e?sac:eq[0];
+    else if(e?x<=400:x>=400)ctrl[e]=eq[1];
+    else ctrl[e]=eq.filter(p=>p!==toco).reduce((a,p)=>Math.abs(p.x-x)<Math.abs(a.x-x)?p:a);
+  }
 }
 function nuevoErr(){falla=Math.random()<[.2,.08,.02][niv];bloq=Math.random()<[0,.35,.6][niv];sabe=Math.random()<[.3,.65,.9][niv];err=(Math.random()-.5)*[90,44,14][niv]}
 function empezar(solo){
   cpu=solo;fest.t=0;
   const usados=new Set(conf.j.map(j=>+j.n));
-  dorsal=[0,1,2,3].map(()=>{let n;do n=1+Math.floor(Math.random()*99);while(usados.has(n));usados.add(n);return String(n)});dobles=+conf.form===2;turno=[1,1];antes2=-1;
+  dorsal=Array.from({length:12},(_,k)=>k).map(()=>{let n;do n=1+Math.floor(Math.random()*99);while(usados.has(n));usados.add(n);return String(n)});dobles=+conf.form>1;seis=+conf.form===6;turno=[-1,-1];antes2=-1;
   const libres=['#e5484d','#2f6fd6','#1f9d55','#ffb400','#7b3fe4','#f06595','#222831','#f2f2f2'].filter(c=>c!==conf.j[0].c);
   bot={n:String(1+Math.floor(Math.random()*99)),c:libres[Math.floor(Math.random()*libres.length)]};niv=+$('niv').value;pts=[0,0];sets=[0,0];aviso='';activo=true;cambiado=false;trans=null;
   $('menu').hidden=true;saque(0);
@@ -184,19 +208,22 @@ function ia(p,idx){
   const px=X(p.x),bx=X(B.x),fx=X(x),mio=lado===e;
   const o=dobles?P[(idx+2)%4]:null,jefe=!!o&&(idx===2||idx===3&&!cpu);
   // con un humano: si el esta delante, el bot baja a recibir; si esta atras, sube a bloquear
-  const frente=jefe?Math.abs(o.x-400)>=165:idx>1;
+  const frente=seis?p.blq:jefe?Math.abs(o.x-400)>=165:idx>1;
   let voy=true;
-  if(dobles)voy=toco!==p&&(toco===o||jefe&&!frente&&!toco&&fx>530||Math.abs(x-p.x)<=Math.abs(x-o.x));
+  if(seis){
+    const eq=P.filter(q=>q.e===e&&q!==toco);
+    voy=eq.reduce((a,q)=>Math.abs(q.x-x)<Math.abs(a.x-x)?q:a,eq[0])===p;
+  }else if(dobles)voy=toco!==p&&(toco===o||jefe&&!frente&&!toco&&fx>530||Math.abs(x-p.x)<=Math.abs(x-o.x));
   if(B.quieto)voy=p===sac;
-  const casa=dobles?(frente?(jefe?434:480):650):590;
+  const casa=seis?p.casa:dobles?(frente?(jefe?434:480):650):590;
   const meta=voy&&fx>400&&!(fx>708&&ult!==e&&!B.quieto)?fx+20+(B.quieto?0:err):casa;
   k.l=px>meta+6;k.r=px<meta-6;
   const cerca=voy&&bx>400&&Math.abs(bx-px)<60;
   k.j=B.quieto?cerca&&B.y>170&&B.y<310&&espera<=0:voy&&mio&&toques>=plan-1&&B.vy>0&&B.y>95&&B.y<185&&X(B.x+B.vx*10)>400&&Math.abs(X(B.x+B.vx*10)-px)<55;
-  k.s=!B.quieto&&(p.y<SUELO||bx>390&&B.y>170&&Math.abs(bx-px)<110&&(mio&&toques>0||(fuerte?sabe:!falla)));
+  k.s=!B.quieto&&(p.y<SUELO||(!seis||voy)&&bx>390&&B.y>170&&Math.abs(bx-px)<110&&(mio&&toques>0||(fuerte?sabe:!falla)));
   const falta=Math.abs(fx-px);
   k.p=voy&&sabe&&!B.quieto&&fx>400&&fx<708&&n<24&&falta>65&&falta<210;
-  if((!dobles||frente)&&(bloq||jefe)&&saq<0&&!B.quieto&&!mio&&toques>=1&&bx>250&&bx<400){
+  if((!dobles||frente)&&(bloq||jefe&&!seis)&&saq<0&&!B.quieto&&!mio&&toques>=1&&bx>250&&bx<400){
     k.l=px>436;k.r=px<428;k.p=false;k.j=B.vy>0&&B.y>130&&bx>290;k.s=p.y<SUELO;
   }
   if(mio&&toques===1&&k.s&&p.y>=SUELO){k.c=true;k.s=false}
@@ -231,8 +258,8 @@ function paso(){
   const b0=B;
   P.forEach((p,idx)=>{
     if(B!==b0||!activo||trans)return;
-    const i=p.e,esBot=idx>1||idx===1&&cpu;
-    const k=esBot?ia(p,idx):gira(cpu?une(keys[0],keys[1],mando[0],mando[1]):une(keys[idx],mando[idx]));
+    const i=p.e,esBot=p!==ctrl[i]||i===1&&cpu;
+    const k=esBot?ia(p,idx):gira(cpu?une(keys[0],keys[1],mando[0],mando[1]):une(keys[i],mando[i]));
     if(k.s)p.buf=10;else if(p.buf)p.buf--;
     if(k.c)p.bufc=10;else if(p.bufc)p.bufc--;
     p.coloca=!!k.c;
@@ -278,7 +305,7 @@ function paso(){
         snd.toque();chispa(B.x,B.y,5);
         aviso=p.aire<13?'Bloqueo tarde':p.aire>27?'Bloqueo pronto':'Toca las manos';
       }
-      toco=null;espera=35;nuevoErr();return;
+      toco=null;espera=35;nuevoErr();elige();return;
     }
     const saca=B.quieto;toco=p;rally++;
     p.cd=18;B.quieto=false;ult=i;saq=-1;chispa(B.x,B.y,6);
@@ -313,7 +340,7 @@ function paso(){
       B.vy=Math.min(-7,-9.5+dy/d*-1.5);
     }
     B.x=cx+dx/d*(R+rad+1);B.y=Math.min(SUELO-R,cy+dy/d*(R+rad+1));
-    nuevoErr();
+    nuevoErr();elige();
   });
   if(!activo||trans||B.quieto)return;
   B.vy+=G;B.x+=B.vx;B.y+=B.vy;B.giro+=B.vx*.04;
@@ -333,7 +360,7 @@ function paso(){
     }
   }
   const s=B.x<400?0:1;
-  if(s!==lado){lado=s;toques=0;saq=-1;toco=null;plan=Math.random()<.65?3:2}
+  if(s!==lado){lado=s;toques=0;saq=-1;toco=null;plan=Math.random()<.65?3:2;elige()}
   rastro.push([B.x,B.y]);if(rastro.length>8)rastro.shift();
   if(B.y>SUELO-R||B.x<-R||B.x>800+R){
     const fuera=B.x<92||B.x>708;
@@ -379,6 +406,12 @@ function fondo(){
 }
 function muneco(p,i){
   i=p.e;
+  g.save();
+  if(p.fondo){g.translate(p.x,SUELO-18);g.scale(.88,.88);g.translate(-p.x,-SUELO)}
+  dibujaMuneco(p,i);
+  g.restore();
+}
+function dibujaMuneco(p,i){
   if(p.dive||p.rec){
     g.fillStyle='#0005';g.beginPath();g.ellipse(p.x+p.dir*10,SUELO+5,52,7,0,0,7);g.fill();
     g.save();g.translate(p.x,SUELO-14);g.rotate(p.dir*1.5);figura({x:0,y:35,e:p.e,idx:P.indexOf(p)},i,false);g.restore();
@@ -440,7 +473,7 @@ function dibuja(){
   const h=Math.max(.35,1-(SUELO-B.y)/450);
   g.fillStyle='#0006';g.beginPath();g.ellipse(B.x,SUELO+6,R*h+3,5*h,0,0,7);g.fill();
   g.save();g.globalAlpha=.14;g.translate(0,2*SUELO+4);g.scale(1,-1);
-  P.forEach((p,i)=>{if(!p.dive&&!p.rec)figura(p,i,false)});g.restore();
+  P.forEach((p,i)=>{if(!p.dive&&!p.rec&&!p.fondo)figura(p,i,false)});g.restore();
   if(!B.quieto){
     let x=B.x,y=B.y,vx=B.vx,vy=B.vy;
     for(let n=0;n<200&&y<SUELO-R;n++){vy+=G;x+=vx;y+=vy}
@@ -448,8 +481,8 @@ function dibuja(){
     g.beginPath();g.ellipse(x,SUELO+6,20,6,0,0,7);g.stroke();g.setLineDash([]);
   }
   if(fest.t>0)fest.t--;
-  P.forEach(muneco);
-  if(dobles)P.slice(0,cpu?1:2).forEach(p=>poli('#ffd23f',p.x-8,p.y-112,p.x+8,p.y-112,p.x,p.y-101));
+  [...P].sort((a,b)=>(b.fondo||0)-(a.fondo||0)).forEach(muneco);
+  if(dobles)ctrl.slice(0,cpu?1:2).forEach(p=>{const d=p.fondo?26:0;poli('#ffd23f',p.x-8,p.y-112-d,p.x+8,p.y-112-d,p.x,p.y-101-d)});
   linea([400,RED-4,400,SUELO+20],'#cfd8e3',7);
   linea([400,SUELO-30,400,SUELO+18],'#2f6fd6',16);
   rect(391,RED,18,86,'#0006');
@@ -516,8 +549,9 @@ function busca(code){
   for(let i=0;i<2;i++)for(const a in acciones)if(conf.t[i][a]===code)return[i,a];
   return code==='Space'?[0,'s']:null;
 }
+const botones={0:'A',1:'B',2:'X',3:'Y',4:'LB',5:'RB',6:'LT',7:'RT'};
 function pintaTeclas(){
-  const t=$('tec');t.innerHTML='<span></span><span>Jugador 1</span><span>Jugador 2</span>';
+  const t=$('tec');t.innerHTML='<span></span><span>Jugador 1</span><span>Jugador 2</span><span>Mando</span>';estadoMando();
   for(const a in acciones){
     t.insertAdjacentHTML('beforeend','<span>'+acciones[a]+'</span>');
     for(let i=0;i<2;i++){
@@ -525,6 +559,13 @@ function pintaTeclas(){
       b.textContent=esperando&&esperando[0]===i&&esperando[1]===a?'Pulsa una tecla':nombre(conf.t[i][a]);
       b.onclick=()=>{esperando=[i,a];b.blur();pintaTeclas()};
       t.appendChild(b);
+    }
+    if(a==='l'||a==='r')t.insertAdjacentHTML('beforeend','<span>Stick</span>');
+    else{
+      const m=document.createElement('button');
+      m.textContent=esperaPad===a?'Pulsa un botón':botones[conf.pad[a]]||'Botón '+conf.pad[a];
+      m.onclick=()=>{esperaPad=a;m.blur();pintaTeclas()};
+      t.appendChild(m);
     }
   }
 }
@@ -534,7 +575,7 @@ function abrir(){
   $('per').children[1].hidden=activo&&cpu;
   pintaTeclas();$('aj').hidden=false;
 }
-function cerrar(){pausa=false;esperando=null;$('aj').hidden=true;document.activeElement.blur()}
+function cerrar(){esperaPad=null;pausa=false;esperando=null;$('aj').hidden=true;document.activeElement.blur()}
 function resumen(){$('msg').textContent=(conf.sets>1?'Al mejor de '+conf.sets+' sets':'1 set')+' a '+conf.pts+' puntos'}
 for(const [id,k] of [['pun','pts'],['set','sets'],['form','form']]){
   $(id).value=conf[k];$(id).onchange=e=>{conf[k]=+e.target.value;guarda();resumen()};
@@ -608,37 +649,62 @@ $('dos').onclick=()=>{audio();empezar(false)};
 pts=[0,0];saque(0);
 let antes=performance.now(),acum=0;
 addEventListener('mousedown',()=>document.body.classList.remove('mando'));
+let esperaPad=null;
 function navega(b){
-  document.body.classList.add('mando');
   const raiz=!$('aj').hidden?$('aj'):!$('menu').hidden?$('menu'):null;
   if(!raiz)return;
+  document.body.classList.add('mando');
+  if(b===1&&raiz===$('aj')){cerrar();return}
+  if(![0,12,13,14,15].includes(b))return;
   const els=[...raiz.querySelectorAll('button,select,input')].filter(e=>e.offsetParent);
+  if(!els.length)return;
   let n=els.indexOf(document.activeElement);
-  if(b===12||b===13){els[n<0?0:(n+(b===13?1:-1)+els.length)%els.length].focus();return}
-  if(b===1&&!$('aj').hidden){cerrar();return}
-  const e=els[n];if(!e)return;
-  if(b===0)e.click();
-  else if(b===14||b===15){
-    const v=b===15?1:-1;
-    if(e.tagName==='SELECT'){e.selectedIndex=(e.selectedIndex+v+e.length)%e.length;e.onchange({target:e})}
-    else if(e.type==='range'){e.value=+e.value+v*10;e.oninput({target:e})}
+  if(n<0){
+    (els.find(e=>['jugar','uno','seg'].includes(e.id))||els[0]).focus();
+    if(b!==0)return;
+    n=els.indexOf(document.activeElement);
   }
+  const e=els[n],v=b===15||b===13?1:-1;
+  if(!e)return;
+  if(b===0)e.click();
+  else if((b===14||b===15)&&e.tagName==='SELECT'){e.selectedIndex=(e.selectedIndex+v+e.length)%e.length;if(e.onchange)e.onchange({target:e})}
+  else if((b===14||b===15)&&e.type==='range'){e.value=+e.value+v*10;e.oninput({target:e})}
+  else els[(n+v+els.length)%els.length].focus();
+}
+function pads(){
+  try{return [...navigator.getGamepads()].filter(p=>p&&p.buttons.length>3).sort((a,b)=>(b.mapping==='standard')-(a.mapping==='standard'))}
+  catch(e){return []}
+}
+function estadoMando(){
+  const p=pads()[0];
+  $('padn').textContent=(p?'Mando detectado: '+p.id.split('(')[0]:'Ningún mando detectado: pulsa un botón.')+' · Stick o cruceta para moverte, Start pausa.';
 }
 function leeMandos(){
-  let pads=[];
-  try{pads=[...navigator.getGamepads()].filter(Boolean)}catch(e){}
+  const lista=pads();
   for(let i=0;i<2;i++){
-    const p=pads[i],on=n=>!!(p&&p.buttons[n]&&p.buttons[n].pressed),x=p?p.axes[0]:0;
-    mando[i]={l:x<-.35||on(14),r:x>.35||on(15),j:on(0),s:on(5),c:on(1),p:on(4)};
-    for(const b of [0,1,9,12,13,14,15]){
-      const v=on(b);
-      if(v&&!antesPad[i][b]){
-        if(b===9){if(pausa)cerrar();else if(activo)abrir()}else navega(b);
-      }
-      antesPad[i][b]=v;
-    }
+    const p=lista[i],on=n=>!!(p&&p.buttons[n]&&(p.buttons[n].pressed||p.buttons[n].value>.5));
+    const x=p&&p.axes[0]||0,y=p&&p.axes[1]||0,t=conf.pad;
+    mando[i]={l:x<-.35||on(14),r:x>.35||on(15),j:on(t.j),s:on(t.s),c:on(t.c),p:on(t.p)};
+    const ahora=[];
+    if(p)for(let n=0;n<Math.max(16,p.buttons.length);n++)ahora[n]=on(n);
+    // el stick izquierdo también mueve el cursor de los menús
+    if(p){ahora[12]=ahora[12]||y<-.6;ahora[13]=ahora[13]||y>.6;ahora[14]=ahora[14]||x<-.6;ahora[15]=ahora[15]||x>.6}
+    const antes=antesPad[i];antesPad[i]=ahora;
+    ahora.forEach((v,n)=>{
+      if(!v||antes[n])return;
+      if(esperaPad){
+        if(n!==9&&n<12){
+          for(const a in t)if(t[a]===n)t[a]=t[esperaPad];
+          t[esperaPad]=n;guarda();
+        }
+        esperaPad=null;pintaTeclas();
+      }else if(n===9){if(pausa)cerrar();else if(activo)abrir()}
+      else navega(n);
+    });
   }
 }
+addEventListener('gamepadconnected',estadoMando);
+addEventListener('gamepaddisconnected',estadoMando);
 function bucle(t){
   leeMandos();
   acum+=Math.min(100,t-antes);antes=t;
