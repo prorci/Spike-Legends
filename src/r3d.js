@@ -142,6 +142,11 @@ const flechas=[0,1].map(()=>{const o=malla(new T.ConeGeometry(.16,.3,4),new T.Me
 const letras={},letra=l=>letras[l]||(letras[l]=new T.SpriteMaterial({map:lienzo(64,64,g=>{g.fillStyle='#000a';g.beginPath();g.arc(32,32,28,0,7);g.fill();g.fillStyle='#fff';g.font="40px 'Lilita One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText(l,32,34)})}));
 const roles=[...Array(12)].map(()=>{const s=new T.Sprite(letra('C'));s.scale.set(.32,.32,1);sc.add(s);return s});
 
+// chispas, polvo y onda de impacto
+const gp=new T.SphereGeometry(.045,5,4),mp={},bas=c=>mp[c]||(mp[c]=new T.MeshBasicMaterial({color:c}));
+const polvo=[...Array(120)].map(()=>malla(gp,bas('#fff3b0'),sc,0,-9,0,false));
+const onda=malla(new T.TorusGeometry(.35,.035,6,32),new T.MeshBasicMaterial({color:'#fff0aa',transparent:true}),sc,0,-9,0,false);
+const mira=new T.Vector3(0,1.3,-.6),ojo=new T.Vector3(0,7.3,16.3);
 let ancho=0,altura=0,camx=0,antes=performance.now(),cuadro=0;
 return function(){
   const ahora=performance.now(),dt=Math.min(.05,(ahora-antes)/1000),t=ahora/1000,k=1-Math.pow(.001,dt*1.6);antes=ahora;cuadro++;
@@ -160,7 +165,7 @@ return function(){
     const s=roles[ix];s.visible=seis;if(seis){s.material=letra(p.rol);s.position.set(m.r.position.x,m.r.position.y+2.35,m.r.position.z)}
   });
   jug.forEach((m,i)=>{if(i>=P.length)m.r.visible=false});roles.forEach((s,i)=>{if(i>=P.length)s.visible=false});
-  flechas.forEach((o,e)=>{const p=ctrl[e];o.visible=dobles&&!!p&&(e===0||!cpu);if(o.visible)o.position.set(X(p.x),Y(p.y)+2.68+Math.sin(t*5)*.06,Z(fondoDe(p)));o.rotation.y=t*2});
+  flechas.forEach((o,e)=>{const p=ctrl[e];o.visible=!repe&&dobles&&!!p&&(e===0||!cpu);if(o.visible)o.position.set(X(p.x),Y(p.y)+2.68+Math.sin(t*5)*.06,Z(fondoDe(p)));o.rotation.y=t*2});
   const bx=X(B.x),by=Y(B.y),bzz=Z(bz);
   balon.position.set(bx,by,bzz);if(!B.quieto&&!pausa){balon.rotation.z-=B.vx*(cambiado?-1:1)*.02;balon.rotation.x+=.05}
   const rapido=!B.quieto&&Math.hypot(B.vx,B.vy)>9;
@@ -172,7 +177,15 @@ return function(){
   led.offset.x=t*.04;
   camx+=(bx*.3-camx)*k*.5;
   const temb=temblor?(temblor--,(Math.random()-.5)*temblor*.012):0;
-  cam.position.set(camx*.85+temb,7.3+temb,16.3);cam.lookAt(camx,1.3,-.6);
+  chispas=chispas.filter(c=>c.v-->0);
+  polvo.forEach((o,i)=>{const c=chispas[i];o.visible=!!c;if(!c)return;c.x+=c.vx;c.y+=c.vy;c.vy+=.25;o.material=bas(c.c||'#fff3b0');o.position.set(X(c.x),Math.max(.04,Y(c.y)),bzz);o.scale.setScalar(Math.min(1.4,c.v/16))});
+  onda.visible=!!golpazo;
+  if(golpazo){onda.position.set(X(golpazo.x),Y(golpazo.y),bzz);onda.scale.setScalar(1+(16-golpazo.t)*.18);onda.material.opacity=golpazo.t/16;if(--golpazo.t<=0)golpazo=null}
+  // en la repetición la cámara baja y se acerca a la jugada
+  const q=Math.min(1,k*.7);
+  if(repe){ojo.lerp({x:bx*.55+3.5,y:3.4,z:10.5},q);mira.lerp({x:bx*.8,y:1.7,z:0},q)}
+  else{ojo.lerp({x:camx*.85,y:7.3,z:16.3},q);mira.lerp({x:camx,y:1.3,z:-.6},q)}
+  cam.position.set(ojo.x+temb,ojo.y+temb,ojo.z);cam.lookAt(mira);
   ren.render(sc,cam);
 };
 }

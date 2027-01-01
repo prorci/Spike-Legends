@@ -518,7 +518,7 @@ function pelota(){
 }
 function dibuja(){
   if(r3){
-    r3();chispas.length=0;golpazo=null;
+    r3();
     g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.restore();
     marcador();return;
   }
@@ -807,4 +807,42 @@ try{if(window.THREE&&window.crea3D)r3=crea3D(g.canvas)}catch(e){console.warn('Si
     if(ver&&rally>toquesVistos&&toco===ctrl[0]&&navigator.vibrate)try{navigator.vibrate(25)}catch(x){}
     toquesVistos=rally;
   },100);
+}
+// ---- repeticiones a cámara lenta y estadísticas ----
+let rec=[],repe=null,est;
+const ceroEst=()=>est={rem:[0,0],blq:[0,0],ace:[0,0]};
+ceroEst();
+{
+  const avanzar=paso,anotar=punto,arrancar=empezar,pintar=marcador;
+  const repite=()=>{
+    const r=repe;
+    r.vivo=r.vivo||{P,B,bz,zObj};
+    const q=r.f[Math.min(r.f.length-1,r.i>>1)];
+    P=q.P;B=q.B;bz=q.bz;zObj=q.zObj;
+    const toca=[...keys,...mando].some(k=>k.j||k.s);
+    if(!toca)r.listo=true; // solo se salta con una pulsación nueva
+    if(++r.i>=r.f.length*2||toca&&r.listo){({P,B,bz,zObj}=r.vivo);repe=null;rastro=[]}
+  };
+  paso=function(){
+    if(pausa)return;
+    if(repe){repite();return}
+    if(activo&&!trans&&!B.quieto){rec.push({P:P.map(p=>({...p})),B:{...B},bz,zObj});if(rec.length>80)rec.shift()}
+    avanzar();
+  };
+  punto=function(s){
+    const dentro=B.x>=92&&B.x<=708;
+    if(rally===1&&ult===s)est.ace[s]++;else if(gran&&ult===s)est.blq[s]++;else if(fuerte&&dentro&&ult===s)est.rem[s]++;
+    if((gran||rally>=8||fuerte&&dentro)&&rec.length>30)repe={f:rec.concat({P:P.map(p=>({...p})),B:{...B},bz,zObj}),i:0};
+    rec=[];anotar(s);
+  };
+  empezar=function(solo){repe=null;rec=[];ceroEst();arrancar(solo)};
+  $('sal').addEventListener('click',()=>{repe=null;rec=[]});
+  marcador=function(){
+    pintar();
+    if(repe){rect(660,50,128,26,'#e8173f');texto('● REPETICIÓN',724,69,15,'#fff')}
+    else if(trans&&trans.t>40&&trans.t<165){
+      const iz=cambiado?1:0,de=1-iz,d=(n,k)=>n+' '+est[k][iz]+'–'+est[k][de];
+      texto([d('Remates','rem'),d('Bloqueos','blq'),d('Saques directos','ace')].join('   ·   '),400,376,16,'#fff');
+    }
+  };
 }
