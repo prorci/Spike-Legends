@@ -517,6 +517,11 @@ function pelota(){
   g.strokeStyle='#14243a';g.lineWidth=1.2;g.beginPath();g.arc(0,0,R,0,7);g.stroke();
 }
 function dibuja(){
+  if(r3){
+    r3();chispas.length=0;golpazo=null;
+    g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,g.canvas.width,g.canvas.height);g.restore();
+    marcador();return;
+  }
   if(seis){bz+=(([.82,.5,.18][zObj])-bz)*.08;camx+=((cambiado?400-B.x:B.x-400)*.1-camx)*.04}
   else{bz=.45;camx+=((cambiado?400-B.x:B.x-400)*.05-camx)*.04}
   g.save();if(temblor){temblor--;g.translate((Math.random()-.5)*temblor,(Math.random()-.5)*temblor)}
@@ -554,14 +559,21 @@ function dibuja(){
     if(--golpazo.t<=0)golpazo=null;
   }
   g.restore();
+  marcador();
+}
+// marcador de retransmisión y cortinilla de set
+function marcador(){
   const iz=cambiado?1:0,de=1-iz;
-  poli('#10285ae8',196,412,590,412,608,428,590,444,196,444);
-  poli('#ffd23f',184,412,196,412,212,428,196,444,184,444,200,428);
-  rect(216,417,8,22,asp(iz).c);rect(568,417,8,22,asp(de).c);
-  texto(nom(iz),260,437,25,'#ffd23f');texto(nom(de),532,437,25,'#fff');
-  texto(pts[iz],335,437,26,'#fff');texto(pts[de],457,437,26,'#fff');
-  texto(sets[iz]+' - '+sets[de],396,435,17,'#cfe0ff');
-  texto(aviso||(B.quieto?'Saque '+nom(lado):(rally>=6?'¡Peloteo de '+rally+'!  ·  ':'')+'Toques: '+toques+' de 3'),400,28,20,'#fff');
+  rect(12,12,236,20,'#e8173f');texto('SPIKE LEGENDS · SET '+(sets[0]+sets[1]+1),130,27,13,'#fff');
+  [iz,de].forEach((e,k)=>{
+    const y=32+k*28;
+    rect(12,y,236,28,k?'#101c3aee':'#16264fee');rect(12,y,7,28,asp(e).c);
+    g.textAlign='left';g.fillStyle='#fff';g.font="18px 'Lilita One',sans-serif";g.fillText(e&&cpu?'BOT':'JUGADOR '+(e+1),28,y+20);
+    if(!B.quieto?false:lado===e)circ(155,y+14,4,'#ffd23f');
+    texto(sets[e],180,y+21,18,'#9fc0ff');rect(202,y,46,28,'#f4f6fb');texto(pts[e],225,y+22,22,'#101c3a');
+  });
+  const t=aviso||(B.quieto?'Saque '+nom(lado):(rally>=6?'Peloteo de '+rally+'  ·  ':'')+'Toques: '+toques+' de 3');
+  rect(270,416,260,26,'#0b1530cc');rect(270,416,5,26,'#ffd23f');texto(t,402,435,16,'#fff');
   if(trans){
     const t=trans.t,suave=v=>1-(1-Math.max(0,Math.min(1,v)))**3;
     const x=-900+900*suave(t/30)+900*suave((t-165)/35);
@@ -575,6 +587,7 @@ function dibuja(){
     for(let k=0;k<40;k++)circ(x+(k*137)%820,(k*71+t*(2+k%3))%450,3,['#ffd23f','#fff','#4ea8de'][k%3]);
   }
 }
+
 const acciones={l:'Izquierda',r:'Derecha',j:'Saltar',s:'Recibir/Rematar',p:'Plancha',c:'Colocar'};
 const nombres={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',ControlLeft:'Ctrl izq',ControlRight:'Ctrl der',ShiftLeft:'Mayús izq',ShiftRight:'Mayús der',Space:'Espacio',Enter:'Intro'};
 const nombre=c=>nombres[c]||c.replace(/^(Key|Digit)/,'');
@@ -616,6 +629,7 @@ for(const [id,k] of [['pun','pts'],['set','sets'],['form','form']]){
   $(id).value=conf[k];$(id).onchange=e=>{conf[k]=+e.target.value;guarda();resumen()};
 }
 resumen();
+let r3=null;
 function pasos(v){$('p1').hidden=v;$('p2').hidden=!v}
 $('jugar').onclick=()=>{audio();pasos(true)};
 $('atras').onclick=()=>{resumen();pasos(false)};
@@ -749,3 +763,48 @@ function bucle(t){
 requestAnimationFrame(bucle);
 
 if(document.fonts)document.fonts.load("20px 'Lilita One'").then(()=>{grada=null});
+// gráficos 3D; si el equipo no los admite, sigue la vista 2D
+try{if(window.THREE&&window.crea3D)r3=crea3D(g.canvas)}catch(e){console.warn('Sin 3D:',e.message)}
+// ---- controles táctiles para jugar en el móvil (manejan al jugador 1) ----
+{
+  const est=document.createElement('style');
+  est.textContent='#tactil{position:fixed;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);z-index:1;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--t:clamp(54px,16vmin,88px)}#tactil[hidden],#gira[hidden]{display:none}#joy{position:absolute;left:18px;bottom:14px;width:calc(var(--t)*1.7);height:calc(var(--t)*1.7);border-radius:50%;background:#0b153077;border:2px solid #fff8;pointer-events:auto;touch-action:none}#pomo{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#fffd}#tactil button{position:absolute;pointer-events:auto;touch-action:none;width:var(--t);height:var(--t);border-radius:50%;border:2px solid #fffa;background:#0b1530aa;color:#fff;font-size:clamp(11px,3.1vmin,16px);padding:0;box-shadow:none;right:calc(14px + var(--t)*var(--x));bottom:calc(10px + var(--t)*var(--y))}#tactil button.on{background:#ffd23f;color:#14324a}#tactil [data-t=js]{width:calc(var(--t)*1.25);height:calc(var(--t)*1.25);background:#e8173fcc}#gira{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:1;background:#0b1530ee;color:#fff;padding:12px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}';
+  document.head.appendChild(est);
+  const mandoT=document.createElement('div');mandoT.id='tactil';mandoT.hidden=true;
+  mandoT.innerHTML='<div id="joy" aria-label="Joystick"><div id="pomo"></div></div>'+
+    [['js','Remate',0,0],['j','Saltar',1.35,0],['s','Golpe',.2,1.35],['c','Colocar',1.35,1.1],['p','Plancha',2.45,0]].map(([k,n,x,y])=>'<button data-t="'+k+'" style="--x:'+x+';--y:'+y+'">'+n+'</button>').join('');
+  const gira=document.createElement('div');gira.id='gira';gira.hidden=true;gira.textContent='Gira el móvil para jugar mejor';
+  document.body.append(mandoT,gira);
+  const joy=$('joy'),pomo=$('pomo'),botonesT=mandoT.querySelectorAll('button');
+  let dedo=null;
+  const palanca=e=>{
+    const r=joy.getBoundingClientRect(),m=r.width*.33,dx=Math.max(-m,Math.min(m,e.clientX-r.left-r.width/2));
+    pomo.style.transform='translateX('+dx+'px)';keys[0].l=dx<-m*.3;keys[0].r=dx>m*.3;
+  };
+  const centra=()=>{dedo=null;pomo.style.transform='';keys[0].l=keys[0].r=false};
+  joy.onpointerdown=e=>{e.preventDefault();dedo=e.pointerId;try{joy.setPointerCapture(dedo)}catch(x){}audio();palanca(e)};
+  joy.onpointermove=e=>{if(e.pointerId===dedo)palanca(e)};
+  joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=centra;
+  // "Remate" salta y golpea a la vez, con un solo dedo
+  const pon=(b,v)=>{for(const k of b.dataset.t)keys[0][k]=v;b.classList.toggle('on',v)};
+  botonesT.forEach(b=>{
+    b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}audio();pon(b,true)};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>pon(b,false);
+    b.oncontextmenu=e=>e.preventDefault();
+  });
+  const fila=document.createElement('label');fila.className='fila';
+  fila.innerHTML='Controles táctiles <select><option value="auto">Automático</option><option value="si">Activados</option><option value="no">Desactivados</option></select>';
+  $('tit').after(fila);
+  const sel=fila.querySelector('select');sel.value=conf.tactil||'auto';
+  sel.onchange=()=>{conf.tactil=sel.value;guarda()};
+  let toquesVistos=0;
+  setInterval(()=>{
+    const usa=conf.tactil==='si'||conf.tactil!=='no'&&matchMedia('(pointer:coarse)').matches;
+    const ver=usa&&activo&&!pausa&&$('menu').hidden;
+    if(!ver&&!mandoT.hidden){botonesT.forEach(b=>pon(b,false));centra()}
+    mandoT.hidden=!ver;gira.hidden=!(ver&&innerHeight>innerWidth);
+    // vibración corta cuando tu jugador toca el balón
+    if(ver&&rally>toquesVistos&&toco===ctrl[0]&&navigator.vibrate)try{navigator.vibrate(25)}catch(x){}
+    toquesVistos=rally;
+  },100);
+}
